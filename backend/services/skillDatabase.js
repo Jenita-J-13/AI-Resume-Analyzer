@@ -1,0 +1,45 @@
+
+const skillDatabase = {
+    "Java": ["java", "core java"],
+    "Python": ["python"],
+    "JavaScript": ["javascript", "js"],
+    "C": ["c programming"],
+    "C++": ["c++", "cpp"],
+    "HTML": ["html", "html5"],
+    "CSS": ["css", "css3"],
+    "React": ["react", "reactjs", "react.js"],
+    "Node.js": ["node.js", "nodejs"],
+    "Express.js": ["express", "express.js", "expressjs"],
+    "MongoDB": ["mongodb", "mongo"],
+    "MySQL": ["mysql"],
+    "SQL": ["sql", "structured query language"],
+    "Git": ["git"],
+    "GitHub": ["github"],
+    "REST API": ["rest api", "restful api"],
+    "Machine Learning": ["machine learning", "ml"],
+    "Artificial Intelligence": ["artificial intelligence", "ai"],
+    "Data Analysis": ["data analysis", "data analytics"],
+    "Pandas": ["pandas"],
+    "NumPy": ["numpy"],
+    "Scikit-learn": ["scikit-learn", "sklearn"],
+    "TensorFlow": ["tensorflow"],
+    "PyTorch": ["pytorch"],
+    "Natural Language Processing": ["natural language processing", "nlp"],
+    "AWS": ["aws", "amazon web services"],
+    "Microsoft Azure": ["azure", "microsoft azure"],
+    "Docker": ["docker"],
+    "Kubernetes": ["kubernetes", "k8s"],
+    "Problem Solving": ["problem solving", "problem-solving"],
+    "Communication": ["communication skills"],
+    "Data Structures": ["data structures", "dsa"],
+    "Algorithms": ["algorithms"],
+    "Object-Oriented Programming": [
+        "object oriented programming",
+        "object-oriented programming",
+        "oop",
+        "oops"
+    ],
+    "Statistics": ["statistics", "statistical analysis"]
+};
+
+module.exports = skillDatabase;
