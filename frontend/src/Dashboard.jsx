@@ -7,7 +7,6 @@ import {
   BriefcaseBusiness,
   LayoutDashboard,
   History,
-  Settings,
   CheckCircle,
   Sparkles,
   ArrowRight,
@@ -16,17 +15,105 @@ import {
   AlertCircle,
   Target,
   TrendingUp,
-  Lightbulb
+  Lightbulb,
+  CalendarDays,
+  Eye,
+  RefreshCw,
+  Trash2
 } from "lucide-react";
 
 import "./App.css";
 
 function Dashboard({ user, token, onLogout }) {
+  const [activeView, setActiveView] = useState("dashboard");
   const [resume, setResume] = useState(null);
   const [jobDescription, setJobDescription] = useState("");
   const [status, setStatus] = useState("");
   const [analysis, setAnalysis] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [history, setHistory] = useState([]);
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [selectedAnalysis, setSelectedAnalysis] = useState(null);
+  const [deletingAnalysisId, setDeletingAnalysisId] = useState(null);
+
+  const loadHistory = async (showLoading = true) => {
+    if (showLoading) {
+      setIsHistoryLoading(true);
+      setHistoryError("");
+    }
+
+    try {
+      const response = await fetch("http://localhost:5000/api/resume/history", {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to retrieve analysis history.");
+      }
+
+      setHistory(Array.isArray(data.history) ? data.history : []);
+    } catch (error) {
+      setHistoryError(error.message || "Unable to retrieve analysis history.");
+    } finally {
+      if (showLoading) {
+        setIsHistoryLoading(false);
+      }
+    }
+  };
+
+  const openHistory = () => {
+    setActiveView("history");
+    setSelectedAnalysis(null);
+    loadHistory();
+  };
+
+  const showDashboard = (section = "dashboard") => {
+    setActiveView(section === "analyzer" ? "analyzer" : "dashboard");
+    window.requestAnimationFrame(() => {
+      document.getElementById(section)?.scrollIntoView({ behavior: "smooth" });
+    });
+  };
+
+  const handleDeleteAnalysis = async (item) => {
+    if (!window.confirm(`Delete the analysis for "${item.fileName || "this resume"}"?`)) {
+      return;
+    }
+
+    setDeletingAnalysisId(item._id);
+
+    try {
+      const response = await fetch(
+        `http://localhost:5000/api/resume/history/${encodeURIComponent(item._id)}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to delete this analysis.");
+      }
+
+      setHistory((currentHistory) =>
+        currentHistory.filter((entry) => entry._id !== item._id)
+      );
+      setSelectedAnalysis((current) =>
+        current?._id === item._id ? null : current
+      );
+      setHistoryError("");
+    } catch (error) {
+      setHistoryError(error.message || "Unable to delete this analysis.");
+    } finally {
+      setDeletingAnalysisId(null);
+    }
+  };
 
   // Handle resume selection
   const handleFileChange = (event) => {
@@ -105,6 +192,7 @@ function Dashboard({ user, token, onLogout }) {
 
       setAnalysis(data.analysis);
       setStatus(data.message || "Resume analysis completed successfully!");
+      loadHistory(false);
 
       console.log("Analysis result:", data.analysis);
 
@@ -166,25 +254,32 @@ function Dashboard({ user, token, onLogout }) {
 
             <p className="nav-heading">MENU</p>
 
-            <a className="nav-link active" href="#dashboard">
+            <button
+              className={`nav-link ${activeView === "dashboard" ? "active" : ""}`}
+              onClick={() => showDashboard("dashboard")}
+              type="button"
+            >
               <LayoutDashboard size={19} />
               Dashboard
-            </a>
+            </button>
 
-            <a className="nav-link" href="#analyzer">
+            <button
+              className={`nav-link ${activeView === "analyzer" ? "active" : ""}`}
+              onClick={() => showDashboard("analyzer")}
+              type="button"
+            >
               <FileText size={19} />
               Resume Analyzer
-            </a>
+            </button>
 
-            <a className="nav-link" href="#history">
+            <button
+              className={`nav-link ${activeView === "history" ? "active" : ""}`}
+              onClick={openHistory}
+              type="button"
+            >
               <History size={19} />
               History
-            </a>
-
-            <a className="nav-link" href="#settings">
-              <Settings size={19} />
-              Settings
-            </a>
+            </button>
 
           </nav>
         </div>
@@ -217,11 +312,9 @@ function Dashboard({ user, token, onLogout }) {
         <header className="topbar">
 
           <div>
-            <p className="breadcrumb">
-              Workspace / Dashboard
-            </p>
+            <p className="breadcrumb">Workspace / {activeView === "history" ? "History" : "Dashboard"}</p>
 
-            <h2>Dashboard</h2>
+            <h2>{activeView === "history" ? "Analysis History" : "Dashboard"}</h2>
           </div>
 
           <div className="profile">
@@ -231,6 +324,206 @@ function Dashboard({ user, token, onLogout }) {
 
         </header>
 
+        {activeView === "history" ? (
+          <section className="history-section" id="history">
+            <div className="section-heading">
+              <div>
+                <h2>Your saved analyses</h2>
+                <p>Review previous resume matches and recommendations.</p>
+              </div>
+              <button
+                className="remove-button"
+                onClick={() => loadHistory()}
+                disabled={isHistoryLoading}
+                type="button"
+              >
+                <RefreshCw size={15} />
+                Refresh
+              </button>
+            </div>
+
+            {isHistoryLoading && (
+              <p className="status-message" role="status">Loading your analysis history...</p>
+            )}
+
+            {historyError && (
+              <div className="history-error" role="alert">
+                <p>{historyError}</p>
+                <button
+                  className="remove-button"
+                  onClick={() => loadHistory()}
+                  disabled={isHistoryLoading}
+                  type="button"
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+
+            {!isHistoryLoading && !historyError && history.length === 0 && (
+              <div className="history-empty">
+                <History size={30} />
+                <h3>No saved analyses yet</h3>
+                <p>Analyze a resume to see it here.</p>
+                <button
+                  className="analyze-button"
+                  onClick={() => showDashboard("analyzer")}
+                  type="button"
+                >
+                  Analyze a resume <ArrowRight size={17} />
+                </button>
+              </div>
+            )}
+
+            {!isHistoryLoading && history.length > 0 && (
+              <div className="history-list">
+                {history.map((item) => (
+                  <article className="history-card" key={item._id}>
+                    <div className="history-card-header">
+                      <div className="history-card-title">
+                        <FileCheck size={20} />
+                        <div>
+                          <h3>{item.fileName || "Resume"}</h3>
+                          <p>
+                            <CalendarDays size={14} />
+                            {item.createdAt
+                              ? new Date(item.createdAt).toLocaleString()
+                              : "Date unavailable"}
+                          </p>
+                        </div>
+                      </div>
+                      <strong className="history-score">{item.matchScore ?? 0}%</strong>
+                    </div>
+                    <div className="history-skills">
+                      <p><strong>Matched:</strong> {(item.matchedSkills || []).join(", ") || "None"}</p>
+                      <p><strong>Missing:</strong> {(item.missingSkills || []).join(", ") || "None"}</p>
+                    </div>
+                    <div className="history-actions">
+                      <button
+                        className="history-view-button"
+                        onClick={() => setSelectedAnalysis(item)}
+                        type="button"
+                      >
+                        <Eye size={15} />
+                        View details
+                      </button>
+                      <button
+                        className="remove-button"
+                        onClick={() => handleDeleteAnalysis(item)}
+                        disabled={deletingAnalysisId === item._id}
+                        type="button"
+                      >
+                        <Trash2 size={15} />
+                        {deletingAnalysisId === item._id ? "Deleting..." : "Delete"}
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+
+            {selectedAnalysis && (
+              <section className="history-detail" aria-labelledby="history-detail-title">
+                <div className="section-heading">
+                  <div>
+                    <h2 id="history-detail-title">{selectedAnalysis.fileName || "Resume analysis"}</h2>
+                    <p>
+                      {selectedAnalysis.createdAt
+                        ? new Date(selectedAnalysis.createdAt).toLocaleString()
+                        : "Date unavailable"}
+                    </p>
+                  </div>
+                  <button
+                    className="remove-button"
+                    onClick={() => setSelectedAnalysis(null)}
+                    type="button"
+                  >
+                    <X size={15} />
+                    Close details
+                  </button>
+                </div>
+
+                <div className="score-card">
+                  <Target size={26} />
+                  <h3>Skill Match Score</h3>
+                  <div className="score-number">{selectedAnalysis.matchScore ?? 0}%</div>
+                  <p>
+                    {(selectedAnalysis.matchedSkills || []).length} out of{" "}
+                    {(selectedAnalysis.requiredSkills || []).length} required skills matched
+                  </p>
+                </div>
+
+                <div className="keyword-sections">
+                  <div className="keyword-card">
+                    <h3><CheckCircle size={18} /> Matched Skills</h3>
+                    <div className="keyword-list">
+                      {(selectedAnalysis.matchedSkills || []).map((skill) => (
+                        <span className="matched-keyword" key={skill}>{skill}</span>
+                      ))}
+                    </div>
+                    {(selectedAnalysis.matchedSkills || []).length === 0 && <p>No matching skills found.</p>}
+                  </div>
+                  <div className="keyword-card">
+                    <h3><AlertCircle size={18} /> Missing Skills</h3>
+                    <div className="keyword-list">
+                      {(selectedAnalysis.missingSkills || []).map((skill) => (
+                        <span className="missing-keyword" key={skill}>{skill}</span>
+                      ))}
+                    </div>
+                    {(selectedAnalysis.missingSkills || []).length === 0 && <p>No missing skills found.</p>}
+                  </div>
+                </div>
+
+                <div className="keyword-card">
+                  <h3><BriefcaseBusiness size={18} /> Required Skills</h3>
+                  <div className="keyword-list">
+                    {(selectedAnalysis.requiredSkills || []).map((skill) => (
+                      <span className="required-skill" key={skill}>{skill}</span>
+                    ))}
+                  </div>
+                  {(selectedAnalysis.requiredSkills || []).length === 0 && <p>No recognized skills found.</p>}
+                </div>
+
+                {selectedAnalysis.suggestions?.length > 0 && (
+                  <div className="suggestions-card history-detail-block">
+                    <h3><Lightbulb size={18} /> Improvement Suggestions</h3>
+                    <ul>
+                      {selectedAnalysis.suggestions.map((suggestion, index) => (
+                        <li key={`${index}-${suggestion}`}>{suggestion}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {selectedAnalysis.recommendations?.length > 0 && (
+                  <div className="recommendations-section history-detail-block">
+                    <div className="recommendations-heading">
+                      <div className="recommendations-icon"><Lightbulb size={20} /></div>
+                      <div>
+                        <h3>Resume Improvement Recommendations</h3>
+                        <p>Saved recommendations for this analysis.</p>
+                      </div>
+                    </div>
+                    <div className="recommendations-list">
+                      {selectedAnalysis.recommendations.map((item, index) => (
+                        <div className="recommendation-item" key={`${index}-${item.category}`}>
+                          <div className="recommendation-top">
+                            <h4>{item.category}</h4>
+                            <span className={`priority priority-${(item.priority || "low").toLowerCase()}`}>
+                              {item.priority || "Low"} Priority
+                            </span>
+                          </div>
+                          <p>{item.message}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+          </section>
+        ) : (
+          <>
         {/* Welcome Section */}
         <section className="welcome-section" id="dashboard">
 
@@ -725,6 +1018,8 @@ We are looking for a Software Developer with knowledge of Java, Python, React, S
         <footer>
           © 2026 ResumeAI. Built to support your career journey.
         </footer>
+          </>
+        )}
 
       </main>
 
