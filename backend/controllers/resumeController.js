@@ -5,7 +5,8 @@ const Analysis = require("../models/Analysis");
 
 const uploadResume = async (req, res) => {
     try {
-        const { jobDescription } = req.body;
+        const body = req.body && typeof req.body === "object" ? req.body : {};
+        const { jobDescription } = body;
 
         if (!req.file) {
             return res.status(400).json({
@@ -14,14 +15,29 @@ const uploadResume = async (req, res) => {
             });
         }
 
-        if (!jobDescription || !jobDescription.trim()) {
+        if (typeof jobDescription !== "string" || !jobDescription.trim()) {
             return res.status(400).json({
                 success: false,
                 message: "Please provide a job description."
             });
         }
 
-        const extractedText = await extractResumeText(req.file);
+        if (!Buffer.isBuffer(req.file.buffer) || req.file.buffer.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "The uploaded resume is empty."
+            });
+        }
+
+        let extractedText;
+        try {
+            extractedText = await extractResumeText(req.file);
+        } catch {
+            return res.status(400).json({
+                success: false,
+                message: "Unable to read the resume. Upload a valid, text-based PDF or DOCX file."
+            });
+        }
 
         if (!extractedText || !extractedText.trim()) {
             return res.status(400).json({
@@ -83,6 +99,13 @@ const getHistory = async (req, res) => {
 };
 
 const deleteAnalysis = async (req, res) => {
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid analysis ID."
+        });
+    }
+
     try {
         const deleted = await Analysis.findOneAndDelete({
             _id: req.params.id,

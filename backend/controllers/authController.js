@@ -2,6 +2,13 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
+const isValidEmail = (email) =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+const isValidPassword = (password) =>
+    password.length >= 8 &&
+    Buffer.byteLength(password, "utf8") <= 72;
+
 const generateToken = (id) => {
     return jwt.sign(
         { id },
@@ -13,7 +20,8 @@ const generateToken = (id) => {
 // Register user
 const register = async (req, res) => {
     try {
-        const { name, email, password } = req.body;
+        const body = req.body && typeof req.body === "object" ? req.body : {};
+        const { name, email, password } = body;
 
         if (
             typeof name !== "string" ||
@@ -28,15 +36,14 @@ const register = async (req, res) => {
             });
         }
 
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        if (!isValidEmail(email.trim())) {
             return res.status(400).json({
                 success: false,
                 message: "Enter a valid email address."
             });
         }
 
-        if (password.length < 8 ||
-            Buffer.byteLength(password, "utf8") > 72) {
+        if (!isValidPassword(password)) {
             return res.status(400).json({
                 success: false,
                 message: "Password must have at least 8 characters and at most 72 bytes."
@@ -93,13 +100,30 @@ const register = async (req, res) => {
 // Login user
 const login = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const body = req.body && typeof req.body === "object" ? req.body : {};
+        const { email, password } = body;
 
         if (typeof email !== "string" ||
-            typeof password !== "string") {
+            typeof password !== "string" ||
+            !email.trim() ||
+            !password) {
             return res.status(400).json({
                 success: false,
                 message: "Email and password are required."
+            });
+        }
+
+        if (!isValidEmail(email.trim())) {
+            return res.status(400).json({
+                success: false,
+                message: "Enter a valid email address."
+            });
+        }
+
+        if (!isValidPassword(password)) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must have at least 8 characters and at most 72 bytes."
             });
         }
 
