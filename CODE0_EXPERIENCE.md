@@ -77,3 +77,27 @@ Improved request validation and backend security while retaining JWT authenticat
 ## Conclusion
 
 Code0 assisted with codebase understanding, feature implementation, security review and debugging. The development process used Git branches to separate changes. Generated changes require independent review and functional testing before final submission.
+
+## Activity 4: Application Testing and Debugging
+
+### Objective
+Evaluate application reliability, identify validation issues and document testing results.
+
+### How Code0 Helped
+Code0 reviewed the application source code, identified malformed-input handling issues, executed development checks and created TESTING.md.
+
+It also identified missing History and Security improvements in the testing branch, which revealed the need to integrate the separate development branches.
+
+### Verification Results
+- Backend syntax checks: Passed on the testing branch.
+- Frontend production build: Passed on the testing branch.
+- Frontend lint: Passed on the testing branch.
+- Git diff validation: Passed.
+- Dependency audit: Two moderate vulnerabilities reported through nodemon.
+- Live integration testing: Pending final verification of the merged application.
+
+### Independent Verification
+The development branches were integrated into the main branch. Final functional testing is being performed on the combined application.
+
+### Outcome
+Created structured testing documentation, identified validation issues and improved understanding of Git branch integration and application testing.
